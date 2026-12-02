@@ -1,0 +1,75 @@
+{
+ "channels": [
+  {
+   "key": "c1",
+   "label": "Channel 1",
+   "weeks_done": 8,
+   "weeks": [
+    {
+     "w": 1,
+     "views": 50,
+     "hours": 0
+    },
+    {
+     "w": 2,
+     "views": 900,
+     "hours": 15
+    },
+    {
+     "w": 3,
+     "views": 450,
+     "hours": 30
+    },
+    {
+     "w": 4,
+     "views": 250,
+     "hours": 70
+    },
+    {
+     "w": 5,
+     "views": 150,
+     "hours": 30
+    },
+    {
+     "w": 6,
+     "views": 200,
+     "hours": 50
+    },
+    {
+     "w": 7,
+     "views": 50,
+     "hours": 20
+    },
+    {
+     "w": 8,
+     "views": 100,
+     "hours": 35
+    }
+   ],
+   "blocks": [
+    {
+     "b": 1,
+     "weeks": [
+      1,
+      4
+     ],
+     "videos": 15
+    },
+    {
+     "b": 2,
+     "weeks": [
+      5,
+      8
+     ],
+     "videos": 10
+    }
+   ],
+   "totals": {
+    "views": 2200,
+    "hours": 250,
+    "subs": 10,
+    "videos": 25
+   }
+  }
+ ]
+}

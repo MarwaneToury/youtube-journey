@@ -1,0 +1,8 @@
+[
+  {"channel": "c1", "week": 1, "text": "Launch. Long-form videos made with a home-built pipeline: Python scripts for the looping visuals, the sound and the edit, then publishing through the API."},
+  {"channel": "c1", "week": 4, "text": "Short-form videos brought plenty of views but almost no watch time, and sent no viewers to the long videos. Shorts discontinued."},
+  {"channel": "c1", "week": 5, "text": "First four-week review. The bottleneck isn't the click-through rate, which is decent, but how often the algorithm shows the videos."},
+  {"channel": "c1", "week": 6, "text": "Faster pace, several videos a week, for more chances of being recommended."},
+  {"channel": "c1", "week": 8, "text": "Big lesson: titles that lead with what viewers are looking for get shown and watched far more than descriptive titles. The whole catalogue gets renamed."},
+  {"channel": "c1", "week": 10, "text": "The algorithm recommends the channel to a specific audience. Upcoming topics start from what that audience already watches, rather than broadening too fast. Impressions and click-through rate are now tracked automatically."}
+]

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube progress</title>
+<style>
+/* VOICE: a builder's progress log, numbers first, calm and precise
+   IDEA: an analytics console for side projects, week after week
+   PICTURE: a glowing area curve for views, gradient bars for watch time, sparklines in the key figures
+   COLOUR: graphite ground, mint lead, periwinkle support · TYPE: system UI, tabular numerals
+   LAYOUT: one column: title, channel tabs, key figures, two charts, release blocks, journal */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f6f8,#0c0f13);--card:light-dark(#ffffff,#141920);--card2:light-dark(#f8fafb,#181e27);
+  --ink:light-dark(#121820,#e8edf2);--muted:light-dark(#5b6673,#8d99a6);--line:light-dark(#e2e7ec,#232b36);
+  --a:light-dark(#0f9d7a,#4fd1a5);--b:light-dark(#4c63d9,#8ea2ff);--glow:light-dark(rgba(15,157,122,.16),rgba(79,209,165,.22))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}*{min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:1040px;margin:0 auto;padding:clamp(28px,5vw,64px) max(4vw,16px)}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 22px;padding-bottom:.12em;
+  background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content}
+h2{font-size:18px;font-weight:600;margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.tabs button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--muted);cursor:pointer}
+.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--a);box-shadow:0 0 0 3px var(--glow)}
+.tabs button:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px 12px;position:relative;overflow:hidden}
+.kpi .v{font-size:clamp(26px,4vw,34px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi .l{color:var(--muted);font-size:14px}
+.kpi svg{display:block;width:100%;height:34px;margin-top:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 10px;margin-top:14px}
+.card .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.card .sub{color:var(--muted);font-size:14px}
+.fig{position:relative;height:260px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--card2);border:1px solid var(--line);border-radius:10px;
+  padding:6px 10px;font-size:14px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.18);opacity:0;transform:translate(-50%,-110%);transition:opacity .12s}
+.tip b{font-variant-numeric:tabular-nums}
+.blocks{display:grid;gap:10px;padding:6px 0 10px}
+.blk{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;align-items:center;gap:12px}
+.blk .lab{color:var(--muted);font-size:14px;white-space:nowrap}
+.blk .track{height:14px;border-radius:7px;background:var(--card2);border:1px solid var(--line);overflow:hidden}
+.blk .track i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,var(--b),var(--a))}
+.blk .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+ol.journal{list-style:none;padding:0;margin:8px 0 6px;position:relative}
+ol.journal::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--a),var(--b));opacity:.5}
+ol.journal li{padding:2px 0 16px 28px;position:relative}
+ol.journal li::before{content:"";position:absolute;left:0;top:7px;width:12px;height:12px;border-radius:50%;background:var(--card);border:3px solid var(--a)}
+ol.journal .wk{display:inline-block;font-weight:700;font-variant-numeric:tabular-nums;margin-right:6px;color:var(--a)}
+footer{margin-top:28px;color:var(--muted);font-size:13px}
+@media (max-width:600px){.blk{grid-template-columns:6em minmax(0,1fr) 4.6em}.fig{height:220px}}
+@media (prefers-reduced-motion:no-preference){.tip{transition:opacity .12s}}
+</style>
+</head>
+<body>
+<main>
+  <h1>YouTube progress</h1>
+  <div class="tabs" id="tabs" role="group" aria-label="Channel"></div>
+  <div id="view"><p class="kpi l">Loading…</p></div>
+  <footer>Figures are rounded: weekly views to 50, weekly watch time to 5 hours, totals to the nearest 100 views, 10 hours and 10 subscribers. Weeks are counted from each channel's launch.</footer>
+</main>
+<script>
+{
+const nf = new Intl.NumberFormat("en-US");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+let DATA = null, JOURNAL = [], uid = 0;
+const observers = [];
+
+/* smooth path through points (Catmull-Rom converted to cubic Bézier) */
+function smooth(pts) {
+  if (pts.length < 2) return pts.length ? `M${pts[0][0]},${pts[0][1]}` : "";
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+function niceMax(v) {
+  if (v <= 0) return 10;
+  const p = 10 ** Math.floor(Math.log10(v)), n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+
+/* weekly chart: "area" (views) or "bars" (watch time), with hover guide and tooltip */
+function chart(fig, rows, key, kind, unit) {
+  const svg = fig.querySelector("svg"), tip = fig.querySelector(".tip"), id = "g" + (++uid);
+  const draw = () => {
+    const W = fig.clientWidth, H = fig.clientHeight, narrow = W < 520;
+    const pad = {l: narrow ? 34 : 44, r: 8, t: 12, b: 26};
+    const max = niceMax(Math.max(...rows.map(r => r[key]), 1));
+    const n = rows.length, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    const x = i => kind === "bars" ? pad.l + (i + 0.5) * iw / n : pad.l + (n === 1 ? iw / 2 : i * iw / (n - 1));
+    const y = v => pad.t + ih * (1 - v / max);
+    let s = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${kind === "bars" ? "var(--b)" : "var(--a)"}" stop-opacity="${kind === "bars" ? 1 : .45}"/>
+      <stop offset="1" stop-color="${kind === "bars" ? "var(--a)" : "var(--a)"}" stop-opacity="${kind === "bars" ? .75 : 0}"/></linearGradient></defs>`;
+    for (let k = 0; k <= 4; k++) {
+      const v = max * k / 4, yy = y(v).toFixed(1);
+      s += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${yy}" y2="${yy}" stroke="var(--line)" ${k ? 'stroke-dasharray="3 5"' : ""}/>`;
+      if (!narrow || k % 2 === 0) s += `<text x="${pad.l - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="var(--muted)">${nf.format(v)}</text>`;
+    }
+    const every = Math.max(1, Math.ceil(n / (narrow ? 6 : 12)));
+    rows.forEach((r, i) => { if (i % every === 0 || i === n - 1) s += `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--muted)">W${r.w}</text>`; });
+    if (kind === "bars") {
+      const bw = Math.max(4, Math.min(38, iw / n * 0.62)), rad = Math.min(6, bw / 2);
+      rows.forEach((r, i) => {
+        const x0 = x(i) - bw / 2, y0 = y(r[key]), base = y(0);
+        if (base - y0 < 0.5) return;
+        const rr = Math.min(rad, base - y0);
+        s += `<path data-i="${i}" d="M${x0.toFixed(1)},${base} V${(y0 + rr).toFixed(1)} Q${x0.toFixed(1)},${y0.toFixed(1)} ${(x0 + rr).toFixed(1)},${y0.toFixed(1)} H${(x0 + bw - rr).toFixed(1)} Q${(x0 + bw).toFixed(1)},${y0.toFixed(1)} ${(x0 + bw).toFixed(1)},${(y0 + rr).toFixed(1)} V${base} Z" fill="url(#${id})"/>`;
+      });
+    } else {
+      const pts = rows.map((r, i) => [x(i), y(r[key])]);
+      const line = smooth(pts);
+      s += `<path d="${line} L${pts[pts.length - 1][0].toFixed(1)},${y(0)} L${pts[0][0].toFixed(1)},${y(0)} Z" fill="url(#${id})"/>`;
+      s += `<path d="${line}" fill="none" stroke="var(--a)" stroke-width="2.5" stroke-linecap="round"/>`;
+      pts.forEach(p => s += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--card)" stroke="var(--a)" stroke-width="2"/>`);
+    }
+    s += `<line class="guide" x1="0" x2="0" y1="${pad.t}" y2="${y(0)}" stroke="var(--muted)" stroke-dasharray="2 4" opacity="0"/>`;
+    s += `<rect class="hit" x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
+    svg.innerHTML = s;
+    const guide = svg.querySelector(".guide"), hit = svg.querySelector(".hit");
+    const show = ev => {
+      const bx = svg.getBoundingClientRect(), px = ev.clientX - bx.left;
+      let i = kind === "bars" ? Math.floor((px - pad.l) / (iw / n)) : Math.round((px - pad.l) / (iw / Math.max(1, n - 1)));
+      i = Math.max(0, Math.min(n - 1, i));
+      const r = rows[i], cx = x(i);
+      guide.setAttribute("x1", cx); guide.setAttribute("x2", cx); guide.setAttribute("opacity", ".7");
+      svg.querySelectorAll("path[data-i]").forEach(p => p.setAttribute("opacity", +p.dataset.i === i ? "1" : ".45"));
+      tip.innerHTML = `Week ${r.w} · <b>~${nf.format(r[key])}</b> ${unit}`;
+      tip.style.left = Math.max(60, Math.min(W - 60, cx)) + "px"; tip.style.top = y(r[key]) + "px"; tip.style.opacity = 1;
+    };
+    const hide = () => { guide.setAttribute("opacity", "0"); tip.style.opacity = 0; svg.querySelectorAll("path[data-i]").forEach(p => p.setAttribute("opacity", "1")); };
+    hit.addEventListener("pointermove", show); hit.addEventListener("pointerdown", show); hit.addEventListener("pointerleave", hide);
+  };
+  const ro = new ResizeObserver(draw); ro.observe(fig); observers.push(ro);
+}
+
+function spark(rows, key) {
+  if (rows.length < 2) return "";
+  const W = 160, H = 34, max = Math.max(...rows.map(r => r[key]), 1);
+  const pts = rows.map((r, i) => [i * W / (rows.length - 1), H - 3 - (H - 6) * r[key] / max]);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${smooth(pts)}" fill="none" stroke="var(--a)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function render(key) {
+  while (observers.length) observers.pop().disconnect();
+  for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-pressed", b.dataset.k === key);
+  const c = DATA.channels.find(x => x.key === key), t = c.totals;
+  const notes = JOURNAL.filter(j => j.channel === key).sort((a, b) => b.week - a.week);
+  const bmax = Math.max(1, ...c.blocks.map(b => b.videos));
+  document.getElementById("view").innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="v">W${esc(c.weeks_done)}</div><div class="l">weeks since launch</div></div>
+      <div class="kpi"><div class="v">~${nf.format(t.videos)}</div><div class="l">videos published</div></div>
+      <div class="kpi"><div class="v">~${nf.format(t.views)}</div><div class="l">views</div>${spark(c.weeks, "views")}</div>
+      <div class="kpi"><div class="v">~${nf.format(t.hours)} h</div><div class="l">watch time</div>${spark(c.weeks, "hours")}</div>
+      <div class="kpi"><div class="v">~${nf.format(t.subs)}</div><div class="l">subscribers</div></div>
+    </div>
+    <section class="card"><div class="head"><h2>Views per week</h2><span class="sub">rounded to 50</span></div>
+      <div class="fig" id="f-views"><svg role="img" aria-label="Views per week"></svg><div class="tip"></div></div></section>
+    <section class="card"><div class="head"><h2>Watch time per week</h2><span class="sub">hours, rounded to 5</span></div>
+      <div class="fig" id="f-hours"><svg role="img" aria-label="Watch time per week"></svg><div class="tip"></div></div></section>
+    <section class="card"><div class="head"><h2>Videos published</h2><span class="sub">per 4-week block, rounded to 5</span></div>
+      <div class="blocks">${c.blocks.length ? c.blocks.map(b => `<div class="blk"><span class="lab">Weeks ${esc(b.weeks[0])}–${esc(b.weeks[1])}</span>
+        <span class="track"><i style="width:${Math.max(3, b.videos / bmax * 100)}%"></i></span><span class="num">~${nf.format(b.videos)}</span></div>`).join("")
+        : `<span class="sub">No complete block yet.</span>`}</div></section>
+    <section class="card"><div class="head"><h2>Journal</h2><span class="sub">lessons learned along the way</span></div>
+      ${notes.length ? `<ol class="journal">${notes.map(j => `<li><span class="wk">Week ${esc(j.week)}</span>${esc(j.text)}</li>`).join("")}</ol>` : `<p class="sub">Nothing yet.</p>`}</section>`;
+  chart(document.getElementById("f-views"), c.weeks, "views", "area", "views");
+  chart(document.getElementById("f-hours"), c.weeks, "hours", "bars", "hours");
+}
+
+Promise.all([fetch("data.json").then(r => r.json()), fetch("journal.json").then(r => r.json()).catch(() => [])])
+  .then(([d, j]) => {
+    DATA = d; JOURNAL = j;
+    const tabs = document.getElementById("tabs");
+    tabs.innerHTML = d.channels.map(c => `<button type="button" data-k="${esc(c.key)}">${esc(c.label)}</button>`).join("");
+    tabs.style.display = d.channels.length > 1 ? "flex" : "none";
+    tabs.onclick = e => { const b = e.target.closest("button"); if (b) render(b.dataset.k); };
+    render(d.channels[0].key);
+  })
+  .catch(() => { document.getElementById("view").innerHTML = `<p class="l">Data unavailable right now.</p>`; });
+}
+</script>
+</body>
+</html>
