@@ -3,7 +3,7 @@
   {
    "key": "c1",
    "label": "Channel 1",
-   "weeks_done": 8,
+   "weeks_done": 9,
    "weeks": [
     {
      "w": 1,
@@ -44,6 +44,11 @@
      "w": 8,
      "views": 100,
      "hours": 35
+    },
+    {
+     "w": 9,
+     "views": 200,
+     "hours": 35
     }
    ],
    "blocks": [
@@ -65,10 +70,10 @@
     }
    ],
    "totals": {
-    "views": 2200,
-    "hours": 250,
+    "views": 2300,
+    "hours": 290,
     "subs": 10,
-    "videos": 25
+    "videos": 30
    }
   }
  ]
